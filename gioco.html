@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oil Spill & Remediation Lab - Edizione Avanzata</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    header h1 { font-size: 1.5rem; color: var(--accent); }
+    header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+
+    .header-stats {
+      display: flex;
+      gap: 12px;
+    }
+
+    .stat-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 8px;
+      text-align: right;
+    }
+    .stat-box span { display: block; font-size: 0.78rem; color: var(--muted); }
+    .stat-box strong { font-size: 1.2rem; color: var(--green); }
+    .stat-box strong.time { color: var(--accent); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 920px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 12px;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    canvas#spillCanvas {
+      width: 100%;
+      height: 310px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .wind-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .wind-bar strong { color: var(--accent); }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .metric {
+      background: rgba(15, 23, 42, 0.6);
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .metric-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+    }
+    .bar-bg {
+      height: 8px;
+      background: #334155;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 80%;
+      transition: width 0.35s ease, background-color 0.35s ease;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    button.action-btn {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.1s;
+    }
+    button.action-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    button.action-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+    .btn-cost { color: var(--yellow); }
+    .btn-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.3; }
+
+    .log-box {
+      height: 175px;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+    .log-entry {
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed #334155;
+    }
+    .log-entry strong { color: var(--accent); }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .btn-secondary {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    /* Modal approfondimento + Animazione micella */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      max-width: 680px;
+      width: 100%;
+      border-radius: 10px;
+      padding: 20px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .modal h3 { color: var(--accent); margin-bottom: 10px; }
+    .modal p, .modal li { font-size: 0.9rem; line-height: 1.5; color: #e2e8f0; margin-bottom: 8px; }
+    .modal ul { padding-left: 20px; margin-bottom: 12px; }
+    .formula {
+      background: #0f172a;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-family: monospace;
+      color: var(--yellow);
+      margin: 8px 0;
+    }
+    .micelle-wrapper {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      margin: 12px 0;
+    }
+    canvas#micelleCanvas {
+      background: #082f49;
+      border-radius: 6px;
+      border: 1px solid #0ea5e9;
+      max-width: 100%;
+    }
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <h1>Oil Spill & Remediation Lab</h1>
+      <p>Simulatore interattivo: idrocarburi, deriva del vento e biosurfattanti (5° anno)</p>
+    </div>
+    <div class="header-stats">
+      <div class="stat-box">
+        <span>Tempo trascorso</span>
+        <strong class="time" id="timer">00:00</strong>
+      </div>
+      <div class="stat-box">
+        <span>Budget Operativo</span>
+        <strong id="budget">€ 100.000</strong>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Colonna sinistra: Mappa + Indicatori -->
+    <div>
+      <div class="card">
+        <h2>
+          <span>Scenario: Sversamento Costiero</span>
+          <span id="status-badge" style="font-size: 0.84rem; color: var(--yellow);">Petrolio residuo: 100%</span>
+        </h2>
+        <canvas id="spillCanvas" width="600" height="310"></canvas>
+
+        <div class="wind-bar">
+          <span>Vento & Corrente: <strong id="wind-label">Verso la costa (Sud) ⬇</strong></span>
+          <span>Stato Biosurfattanti: <strong id="bio-status" style="color: var(--muted);">Non attivi</strong></span>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-header"><span>Aria (PM₂.₅, NOₓ, IPA)</span><strong id="val-air">95%</strong></div>
+            <div class="bar-bg"><div id="bar-air" class="bar-fill"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-header"><span>Acqua (O₂ disciolto)</span><strong id="val-water">45%</strong></div>
+            <div class="bar-bg"><div id="bar-water" class="bar-fill"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-header"><span>Suolo Costiero</span><strong id="val-soil">70%</strong></div>
+            <div class="bar-bg"><div id="bar-soil" class="bar-fill"></div></div>
+          </div>
+          <div class="metric">
+            <div class="metric-header"><span>Salute Umana</span><strong id="val-health">90%</strong></div>
+            <div class="bar-bg"><div id="bar-health" class="bar-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="btn-secondary" onclick="toggleModal(true)">Log Scientifico & Animazione Micella</button>
+          <button class="btn-outline" id="pauseBtn" onclick="togglePause()">Pausa Timer</button>
+          <button class="btn-outline" onclick="resetGame()">Ricomincia Simulazione</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Colonna destra: Strategie di bonifica + Log -->
+    <div>
+      <div class="card">
+        <h2>Scegli Strategia di Bonifica</h2>
+        <div class="actions">
+          <button class="action-btn" onclick="applyAction('burning')">
+            <div class="btn-top"><span>1. Bruciatura Controllata (In-situ burning)</span><span class="btn-cost">-€ 15.000</span></div>
+            <div class="btn-desc">Rimuove rapidamente il greggio in superficie, ma sposta l'inquinamento in aria rilasciando CO, PM₂.₅ e IPA cancerogeni.</div>
+          </button>
+
+          <button class="action-btn" onclick="applyAction('dispersants')">
+            <div class="btn-top"><span>2. Disperdenti Chimici Sintetici</span><span class="btn-cost">-€ 20.000</span></div>
+            <div class="btn-desc">Abbatte la chiazza superficiale, ma i tensioattivi sintetici sono tossici per la fauna marina e contaminano la colonna d'acqua.</div>
+          </button>
+
+          <button class="action-btn" onclick="applyAction('bioremediation')">
+            <div class="btn-top"><span>3. Biorisanamento Base</span><span class="btn-cost">-€ 18.000</span></div>
+            <div class="btn-desc">Usa batteri idrocarburo-clastici (es. <em>Alcanivorax</em>). Zero tossicità secondaria, ma molto lento senza biosurfattanti.</div>
+          </button>
+
+          <button class="action-btn" onclick="applyAction('biosurfactants')">
+            <div class="btn-top"><span>4. Biosurfattanti + Biorisanamento</span><span class="btn-cost">-€ 35.000</span></div>
+            <div class="btn-desc"><strong>Tecnologia avanzata:</strong> ramnolipidi biologici formano micelle che emulsificano il greggio e attivano una degradazione continua!</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Diario degli Effetti Ambientali</h2>
+        <div class="log-box" id="logBox">
+          <div class="log-entry"><strong>T₀ (Emergenza):</strong> Rottura della condotta. Il vento spinge la chiazza di idrocarburi verso la costa: intervieni prima che contamini il suolo!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Scientifico con Animazione Micella -->
+<div class="modal-bg" id="scienceModal">
+  <div class="modal">
+    <h3>Approfondimento Chimico & Meccanismo dei Biosurfattanti</h3>
+    <p><strong>Combustione incompleta degli idrocarburi:</strong></p>
+    <div class="formula">2 C₈H₁₈ + 17 O₂ → 16 CO + 18 H₂O (con formazione di PM₂.₅ e IPA)</div>
+
+    <div class="micelle-wrapper">
+      <p style="font-size: 0.86rem; margin-bottom: 8px; color: #38bdf8;"><strong>Animazione: Formazione di una micella di biosurfattante</strong></p>
+      <canvas id="micelleCanvas" width="380" height="200"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#0f172a; border:1px solid #94a3b8;"></i>Goccia di idrocarburo (idrofoba)</span>
+        <span><i class="dot" style="background:#38bdf8;"></i>Testa idrofila (verso H₂O)</span>
+        <span><i class="dot" style="background:#eab308;"></i>Coda idrofoba (verso il petrolio)</span>
+      </div>
+    </div>
+
+    <ul>
+      <li><strong>Biosurfattanti (Green Chemistry):</strong> Sono tensioattivi biologici <em>anfifilici</em> prodotti da batteri come <em>Pseudomonas aeruginosa</em> (ramnolipidi) o <em>Bacillus subtilis</em> (surfactina).</li>
+      <li><strong>Azione sinergica:</strong> Riducendo la tensione superficiale, formano micelle che aumentano la <strong>biodisponibilità</strong> degli idrocarburi in acqua, permettendo ai batteri degradatori di digerirli rapidamente senza residui tossici.</li>
+    </ul>
+    <button class="btn-secondary" onclick="toggleModal(false)">Chiudi</button>
+  </div>
+</div>
+
+<script>
+  const state = {
+    budget: 100000,
+    oil: 100,
+    air: 95,
+    water: 45,
+    soil: 70,
+    health: 90,
+    seconds: 0,
+    paused: false,
+    biosurfactantsActive: false,
+    windDirY: 0.22, // spinge la chiazza verso il basso (costa)
+    windDirX: 0.12,
+    particles: []
+  };
+
+  const canvas = document.getElementById('spillCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Canvas per l'animazione della micella
+  const mCanvas = document.getElementById('micelleCanvas');
+  const mCtx = mCanvas.getContext('2d');
+  let micelleAngle = 0;
+
+  function initParticles() {
+    state.particles = [];
+    for (let i = 0; i < 120; i++) {
+      state.particles.push({
+        x: 240 + (Math.random() - 0.5) * 260,
+        y: 105 + (Math.random() - 0.5) * 55,
+        r: 4 + Math.random() * 13,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: (Math.random() - 0.5) * 0.15,
+        emulsified: false
+      });
+    }
+  }
+
+  function drawScene() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Sfondo: cielo, mare, spiaggia/suolo
+    ctx.fillStyle = '#0ea5e9';
+    ctx.fillRect(0, 0, canvas.width, 55);
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(0, 55, canvas.width, 190);
+    ctx.fillStyle = '#a16207';
+    ctx.fillRect(0, 245, canvas.width, 65);
+
+    // Linee del vento animate
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.lineWidth = 2;
+    const offset = (Date.now() / 35) % 40;
+    for (let x = 40; x < canvas.width; x += 90) {
+      ctx.beginPath();
+      ctx.moveTo(x + state.windDirX * offset, 70 + offset);
+      ctx.lineTo(x + state.windDirX * (offset + 25), 85 + offset);
+      ctx.stroke();
+    }
+
+    // Disegno e movimento della chiazza
+    const activeCount = Math.floor((state.oil / 100) * state.particles.length);
+    for (let i = 0; i < activeCount; i++) {
+      const p = state.particles[i];
+      if (!state.paused) {
+        p.x += p.vx + state.windDirX * 0.25;
+        p.y += p.vy + state.windDirY * 0.25;
+
+        // Rimbalzo laterale
+        if (p.x < 25 || p.x > canvas.width - 25) p.vx *= -1;
+        // Limite superiore mare
+        if (p.y < 65) p.y = 65;
+        // Limite costa (se tocca la costa rimane lì ad inquinare il suolo)
+        if (p.y > 248) p.y = 248;
+      }
+
+      ctx.beginPath();
+      const radius = p.emulsified ? Math.max(3, p.r * 0.6) : p.r;
+      ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+      if (p.emulsified) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.72)'; // goccia incapsulata da biosurfattante
+        ctx.strokeStyle = '#eab308';
+        ctx.lineWidth = 1.5;
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+        ctx.fill();
+      }
+    }
+
+    // Fumo in cielo se aria compromessa
+    if (state.air < 75) {
+      const smokeAlpha = Math.min(0.65, (75 - state.air) / 90);
+      ctx.fillStyle = `rgba(30, 41, 59, ${smokeAlpha})`;
+      ctx.fillRect(0, 0, canvas.width, 55);
+    }
+
+    requestAnimationFrame(drawScene);
+  }
+
+  // Disegno animato della micella nel modal
+  function drawMicelle() {
+    mCtx.clearRect(0, 0, mCanvas.width, mCanvas.height);
+    const cx = mCanvas.width / 2;
+    const cy = mCanvas.height / 2;
+    micelleAngle += 0.008;
+
+    // Goccia di idrocarburo al centro
+    mCtx.beginPath();
+    mCtx.arc(cx, cy, 34, 0, Math.PI * 2);
+    mCtx.fillStyle = '#0f172a';
+    mCtx.fill();
+    mCtx.strokeStyle = '#475569';
+    mCtx.lineWidth = 2;
+    mCtx.stroke();
+
+    mCtx.fillStyle = '#94a3b8';
+    mCtx.font = 'bold 10px sans-serif';
+    mCtx.textAlign = 'center';
+    mCtx.fillText('IDROCARBURO', cx, cy + 4);
+
+    // 14 molecole anfifiliche di biosurfattante attorno alla goccia
+    const count = 14;
+    for (let i = 0; i < count; i++) {
+      const a = micelleAngle + (i * Math.PI * 2) / count;
+      const tailX = cx + Math.cos(a) * 34;
+      const tailY = cy + Math.sin(a) * 34;
+      const headX = cx + Math.cos(a) * 62;
+      const headY = cy + Math.sin(a) * 62;
+
+      // Coda idrofoba (gialla) rivolta verso il petrolio
+      mCtx.beginPath();
+      mCtx.moveTo(headX, headY);
+      mCtx.lineTo(tailX, tailY);
+      mCtx.strokeStyle = '#eab308';
+      mCtx.lineWidth = 3;
+      mCtx.stroke();
+
+      // Testa idrofila (ciano) rivolta verso l'acqua
+      mCtx.beginPath();
+      mCtx.arc(headX, headY, 7, 0, Math.PI * 2);
+      mCtx.fillStyle = '#38bdf8';
+      mCtx.fill();
+    }
+
+    // Batterio idrocarburo-clastico che si avvicina
+    const bx = cx + Math.cos(micelleAngle * 1.5) * 110;
+    const by = cy + Math.sin(micelleAngle * 1.5) * 70;
+    mCtx.beginPath();
+    mCtx.ellipse(bx, by, 16, 8, micelleAngle, 0, Math.PI * 2);
+    mCtx.fillStyle = '#22c55e';
+    mCtx.fill();
+    mCtx.fillStyle = '#e2e8f0';
+    mCtx.font = '10px sans-serif';
+    mCtx.fillText('Batterio', bx, by - 13);
+
+    requestAnimationFrame(drawMicelle);
+  }
+
+  // Timer ogni secondo: gestione deriva del vento e biodegradazione continua dei biosurfattanti
+  setInterval(() => {
+    if (state.paused || state.oil <= 0) return;
+
+    state.seconds++;
+    const mins = String(Math.floor(state.seconds / 60)).padStart(2, '0');
+    const secs = String(state.seconds % 60).padStart(2, '0');
+    document.getElementById('timer').textContent = `${mins}:${secs}`;
+
+    // Conta quante gocce hanno raggiunto la costa
+    const activeCount = Math.floor((state.oil / 100) * state.particles.length);
+    let coastalHits = 0;
+    for (let i = 0; i < activeCount; i++) {
+      if (state.particles[i].y >= 240) coastalHits++;
+    }
+
+    // Danno progressivo al suolo se la chiazza tocca la costa
+    if (coastalHits > 8) {
+      state.soil = clamp(state.soil - 0.6);
+      state.water = clamp(state.water - 0.3);
+    }
+
+    // Se i biosurfattanti sono attivi, biodegradazione continua senza tossicità
+    if (state.biosurfactantsActive && state.oil > 0) {
+      state.oil = Math.max(0, state.oil - 1.5);
+      state.water = clamp(state.water + 0.5);
+      state.soil = clamp(state.soil + 0.4);
+    }
+
+    // Cambia direzione vento ogni 12 secondi
+    if (state.seconds % 12 === 0) {
+      state.windDirX = (Math.random() - 0.5) * 0.8;
+      const label = state.windDirX > 0.15 ? 'Sud-Est ↘' : state.windDirX < -0.15 ? 'Sud-Ovest ↙' : 'Sud ⬇';
+      document.getElementById('wind-label').textContent = `Verso la costa (${label})`;
+    }
+
+    updateUI();
+  }, 1000);
+
+  function clamp(val) {
+    return Math.max(0, Math.min(100, Math.round(val * 10) / 10));
+  }
+
+  function updateBar(id, value) {
+    const rounded = Math.round(value);
+    const bar = document.getElementById('bar-' + id);
+    const label = document.getElementById('val-' + id);
+    bar.style.width = rounded + '%';
+    label.textContent = rounded + '%';
+    if (rounded >= 70) bar.style.backgroundColor = '#22c55e';
+    else if (rounded >= 40) bar.style.backgroundColor = '#eab308';
+    else bar.style.backgroundColor = '#ef4444';
+  }
+
+  function updateUI() {
+    document.getElementById('budget').textContent = '€ ' + state.budget.toLocaleString('it-IT');
+    document.getElementById('status-badge').textContent = 'Petrolio residuo: ' + Math.round(state.oil) + '%';
+    updateBar('air', state.air);
+    updateBar('water', state.water);
+    updateBar('soil', state.soil);
+    updateBar('health', state.health);
+  }
+
+  function addLog(title, text) {
+    const box = document.getElementById('logBox');
+    const div = document.createElement('div');
+    div.className = 'log-entry';
+    div.innerHTML = `<strong>${title}:</strong> ${text}`;
+    box.prepend(div);
+  }
+
+  function applyAction(type) {
+    if (state.oil <= 0) {
+      addLog('Simulazione completata', 'Il greggio è stato rimosso! Analizza gli indicatori ambientali finali.');
+      return;
+    }
+
+    let cost = 0;
+    if (type === 'burning') {
+      cost = 15000;
+      if (state.budget < cost) return alert('Budget insufficiente!');
+      state.budget -= cost;
+      state.oil = Math.max(0, state.oil - 40);
+      state.air = clamp(state.air - 28);
+      state.water = clamp(state.water + 14);
+      state.health = clamp(state.health - 20);
+      addLog('Bruciatura Controllata', 'Ridotta la chiazza del 40%, ma la combustione incompleta libera PM₂.₅, CO e IPA peggiorando Aria e Salute.');
+    }
+    else if (type === 'dispersants') {
+      cost = 20000;
+      if (state.budget < cost) return alert('Budget insufficiente!');
+      state.budget -= cost;
+      state.oil = Math.max(0, state.oil - 35);
+      state.water = clamp(state.water - 18);
+      state.soil = clamp(state.soil - 10);
+      state.health = clamp(state.health - 8);
+      addLog('Disperdenti Sintetici', 'Chiazza superficiale dispersa, ma i tensioattivi chimici risultano tossici per la fauna acquatica.');
+    }
+    else if (type === 'bioremediation') {
+      cost = 18000;
+      if (state.budget < cost) return alert('Budget insufficiente!');
+      state.budget -= cost;
+      state.oil = Math.max(0, state.oil - 15);
+      state.water = clamp(state.water + 8);
+      state.soil = clamp(state.soil + 6);
+      addLog('Biorisanamento Base', 'I batteri idrocarburo-clastici degradano gli idrocarburi senza danni collaterali, ma il processo è lento.');
+    }
+    else if (type === 'biosurfactants') {
+      cost = 35000;
+      if (state.budget < cost) return alert('Budget insufficiente!');
+      state.budget -= cost;
+      state.oil = Math.max(0, state.oil - 30);
+      state.biosurfactantsActive = true;
+      state.particles.forEach(p => p.emulsified = true);
+      state.water = clamp(state.water + 18);
+      state.soil = clamp(state.soil + 12);
+      state.health = clamp(state.health + 5);
+      document.getElementById('bio-status').textContent = 'Attivi (Biodegradazione in corso)';
+      document.getElementById('bio-status').style.color = '#22c55e';
+      addLog('Biosurfattanti + Batteri', 'I ramnolipidi formano micelle attorno alle gocce (ora blu/gialle sulla mappa) attivando la biodegradazione continua!');
+    }
+
+    updateUI();
+  }
+
+  function togglePause() {
+    state.paused = !state.paused;
+    document.getElementById('pauseBtn').textContent = state.paused ? 'Riprendi Timer' : 'Pausa Timer';
+  }
+
+  function resetGame() {
+    state.budget = 100000;
+    state.oil = 100;
+    state.air = 95;
+    state.water = 45;
+    state.soil = 70;
+    state.health = 90;
+    state.seconds = 0;
+    state.paused = false;
+    state.biosurfactantsActive = false;
+    document.getElementById('timer').textContent = '00:00';
+    document.getElementById('pauseBtn').textContent = 'Pausa Timer';
+    document.getElementById('bio-status').textContent = 'Non attivi';
+    document.getElementById('bio-status').style.color = '#94a3b8';
+    initParticles();
+    document.getElementById('logBox').innerHTML =
+      '<div class="log-entry"><strong>T₀ (Emergenza):</strong> Rottura della condotta. Il vento spinge la chiazza di idrocarburi verso la costa: intervieni prima che contamini il suolo!</div>';
+    updateUI();
+  }
+
+  function toggleModal(show) {
+    document.getElementById('scienceModal').style.display = show ? 'flex' : 'none';
+  }
+
+  initParticles();
+  updateUI();
+  drawScene();
+  drawMicelle();
+</script>
+</body>
+</html>
